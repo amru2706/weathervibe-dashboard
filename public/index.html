@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WeatherVibe - Smart Weather Dashboard</title>
+
+    <!-- Google Fonts (Poppins) -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Font Awesome V6 Resmi untuk Memastikan Semua Ikon Muncul -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+
+    <style>
+      /* ==========================================================================
+           1. FONDASI UTAMA & VARIABEL WARNA (GLASSMORPHISM EFFECT)
+           ========================================================================== */
+      :root {
+        --primary: #6c5ce7;
+        --secondary: #a29bfe;
+        --bg-dark: #0f172a;
+        --bg-card: rgba(30, 41, 59, 0.45);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --glass: blur(16px) saturate(180%);
+        --border-glass: 1px solid rgba(255, 255, 255, 0.08);
+        --transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Poppins", sans-serif;
+      }
+
+      body {
+        background-color: var(--bg-dark);
+        background-image:
+          radial-gradient(
+            at 0% 0%,
+            rgba(108, 92, 231, 0.25) 0px,
+            transparent 50%
+          ),
+          radial-gradient(
+            at 100% 100%,
+            rgba(162, 155, 254, 0.15) 0px,
+            transparent 50%
+          );
+        color: var(--text-main);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        transition:
+          background-color 0.8s ease,
+          background-image 0.8s ease;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1000px;
+        animation: fadeIn 0.8s ease;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 35px;
+      }
+
+      header h1 {
+        font-weight: 700;
+        font-size: 2.5rem;
+        background: linear-gradient(135deg, #fff 30%, var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -0.5px;
+      }
+
+      header p {
+        color: var(--text-muted);
+        font-weight: 300;
+        font-size: 0.95rem;
+        margin-top: 4px;
+      }
+
+      /* ==========================================================================
+           2. INTERAKSI PENCARIAN & STATE LAYOUT (LOADING/ERROR)
+           ========================================================================== */
+      .search-area {
+        display: flex;
+        gap: 12px;
+        background: rgba(15, 23, 42, 0.6);
+        padding: 10px 14px;
+        border-radius: 100px;
+        backdrop-filter: var(--glass);
+        -webkit-backdrop-filter: var(--glass);
+        border: var(--border-glass);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        transition: var(--transition);
+        margin-bottom: 35px;
+      }
+
+      .search-area:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 30px rgba(108, 92, 231, 0.35);
+      }
+
+      .search-area input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text-main);
+        font-size: 1.05rem;
+        padding: 8px 16px;
+      }
+
+      .search-area button#searchBtn {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 0 28px;
+        border-radius: 100px;
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 0.95rem;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .search-area button#searchBtn:hover {
+        background: #5a4bcf;
+        transform: translateY(-1px);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .loading-state {
+        text-align: center;
+        color: var(--text-muted);
+        padding: 50px;
+      }
+
+      .spinner {
+        border: 3px solid rgba(255, 255, 255, 0.08);
+        border-left-color: var(--primary);
+        border-radius: 50%;
+        width: 45px;
+        height: 45px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 16px;
+      }
+
+      .error-state {
+        background: rgba(239, 68, 68, 0.1);
+        color: #f87171;
+        padding: 16px;
+        border-radius: 16px;
+        text-align: center;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        margin-bottom: 25px;
+      }
+
+      /* ==========================================================================
+           3. BANNER PERINGATAN CUACA EKSTREM (SEVERE WEATHER ALERT)
+           ========================================================================== */
+      .alert-banner {
+        background: linear-gradient(
+          135deg,
+          rgba(239, 68, 68, 0.85),
+          rgba(185, 28, 28, 0.9)
+        );
+        border: 1px solid rgba(239, 68, 68, 0.5);
+        padding: 16px 24px;
+        border-radius: 20px;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        color: white;
+        box-shadow: 0 0 25px rgba(239, 68, 68, 0.4);
+        animation:
+          pulseGlow 2s infinite ease-in-out,
+          fadeIn 0.5s ease;
+      }
+
+      .alert-banner i {
+        font-size: 1.5rem;
+        animation: shake 1s infinite ease;
+      }
+
+      .alert-content h5 {
+        font-weight: 600;
+        font-size: 1rem;
+        margin-bottom: 2px;
+      }
+
+      .alert-content p {
+        font-size: 0.85rem;
+        opacity: 0.9;
+        font-weight: 300;
+      }
+
+      /* ==========================================================================
+           4. STRUKTUR GRID UTAMA & KARTU DASHBOARD
+           ========================================================================== */
+      .dashboard {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 25px;
+      }
+
+      @media (min-width: 768px) {
+        .dashboard {
+          grid-template-columns: 1fr 1.4fr;
+        }
+      }
+
+      .card {
+        background: var(--bg-card);
+        backdrop-filter: var(--glass);
+        -webkit-backdrop-filter: var(--glass);
+        border: var(--border-glass);
+        border-radius: 28px;
+        padding: 30px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+        transition: var(--transition);
+      }
+
+      .card:hover {
+        border-color: rgba(255, 255, 255, 0.15);
+        transform: translateY(-2px);
+      }
+
+      .weather-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        justify-content: space-between;
+      }
+
+      .location h2 {
+        font-size: 1.9rem;
+        font-weight: 700;
+      }
+
+      .location p {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+
+      .weather-display-box {
+        margin: 25px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      #weatherIcon {
+        font-size: 4.5rem;
+        margin-bottom: 5px;
+        animation: float 4s ease-in-out infinite;
+      }
+
+      .temp-wrapper {
+        font-size: 4.5rem;
+        font-weight: 700;
+        color: var(--text-main);
+        display: flex;
+        align-items: flex-start;
+        line-height: 1;
+      }
+
+      .temp-unit {
+        font-size: 1.8rem;
+        color: var(--text-muted);
+        margin-top: 5px;
+        margin-left: 2px;
+      }
+
+      .weather-desc {
+        color: var(--secondary);
+        font-weight: 500;
+        font-size: 1.1rem;
+        text-transform: capitalize;
+      }
+
+      .weather-meta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        width: 100%;
+        margin-top: 15px;
+      }
+
+      .meta-pill {
+        background: rgba(15, 23, 42, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        padding: 12px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-align: left;
+      }
+
+      .meta-pill i {
+        font-size: 1.1rem;
+        color: var(--secondary);
+        width: 20px;
+        text-align: center;
+      }
+
+      .meta-pill span {
+        color: var(--text-main);
+        font-weight: 600;
+        display: block;
+      }
+
+      /* ==========================================================================
+           5. DETAIL PANDUAN GAYA (OUTFIT & PALETTE)
+           ========================================================================== */
+      .outfit-card h3 {
+        font-size: 1.25rem;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding-bottom: 15px;
+      }
+
+      .rec-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .rec-item {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+      }
+
+      .rec-icon {
+        background: rgba(108, 92, 231, 0.15);
+        color: var(--secondary);
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+        border: 1px solid rgba(162, 155, 254, 0.1);
+        transition: var(--transition);
+      }
+
+      .rec-item:hover .rec-icon {
+        background: var(--primary);
+        color: white;
+        transform: scale(1.08) rotate(-8deg);
+      }
+
+      .rec-text h4 {
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: var(--text-main);
+        margin-bottom: 4px;
+      }
+
+      .rec-text p {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        line-height: 1.5;
+        font-weight: 300;
+      }
+
+      /* ==========================================================================
+           6. ADAPTIF WEATHER THEME (TEMING DINAMIS)
+           ========================================================================== */
+      body.theme-rain {
+        background-color: #1e293b;
+        background-image:
+          radial-gradient(
+            at 0% 0%,
+            rgba(59, 130, 246, 0.25) 0px,
+            transparent 50%
+          ),
+          radial-gradient(
+            at 100% 100%,
+            rgba(71, 85, 105, 0.3) 0px,
+            transparent 50%
+          );
+      }
+      body.theme-rain .search-area:focus-within {
+        border-color: #3b82f6;
+        box-shadow: 0 0 30px rgba(59, 130, 246, 0.35);
+      }
+      body.theme-rain .search-area button#searchBtn,
+      body.theme-rain .rec-item:hover .rec-icon {
+        background: #3b82f6;
+      }
+      body.theme-rain .meta-pill i,
+      body.theme-rain .rec-icon {
+        color: #60a5fa;
+      }
+
+      body.theme-sunny {
+        background-color: #1a1625;
+        background-image:
+          radial-gradient(
+            at 0% 0%,
+            rgba(245, 158, 11, 0.25) 0px,
+            transparent 50%
+          ),
+          radial-gradient(
+            at 100% 100%,
+            rgba(251, 191, 36, 0.1) 0px,
+            transparent 50%
+          );
+      }
+      body.theme-sunny .search-area:focus-within {
+        border-color: #f59e0b;
+        box-shadow: 0 0 30px rgba(245, 158, 11, 0.35);
+      }
+      body.theme-sunny .search-area button#searchBtn,
+      body.theme-sunny .rec-item:hover .rec-icon {
+        background: #f59e0b;
+      }
+      body.theme-sunny .meta-pill i,
+      body.theme-sunny .rec-icon {
+        color: #f59e0b;
+      }
+
+      body.theme-cloudy {
+        background-color: #0f172a;
+        background-image:
+          radial-gradient(
+            at 0% 0%,
+            rgba(148, 163, 184, 0.2) 0px,
+            transparent 50%
+          ),
+          radial-gradient(
+            at 100% 100%,
+            rgba(51, 65, 85, 0.2) 0px,
+            transparent 50%
+          );
+      }
+      body.theme-cloudy .search-area:focus-within {
+        border-color: #94a3b8;
+        box-shadow: 0 0 30px rgba(148, 163, 184, 0.35);
+      }
+      body.theme-cloudy .search-area button#searchBtn,
+      body.theme-cloudy .rec-item:hover .rec-icon {
+        background: #94a3b8;
+      }
+      body.theme-cloudy .meta-pill i,
+      body.theme-cloudy .rec-icon {
+        color: #94a3b8;
+      }
+
+      /* Warna Ikon Awal */
+      .fa-sun {
+        color: #ffca28;
+        filter: drop-shadow(0 0 15px rgba(255, 202, 40, 0.4));
+      }
+      .fa-cloud {
+        color: #cbd5e1;
+      }
+      .fa-cloud-sun {
+        color: #e2e8f0;
+      }
+      .fa-cloud-showers-heavy {
+        color: #60a5fa;
+      }
+      .fa-bolt-lightning {
+        color: #fde047;
+      }
+      .fa-snowflake {
+        color: #93c5fd;
+      }
+      /* Style untuk QA Debug Panel */
+        .qa-debug-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 340px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(162, 155, 254, 0.3);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            z-index: 9999;
+            font-size: 0.85rem;
+            animation: fadeIn 0.3s ease;
+        }
+        .qa-debug-panel h4 {
+            color: var(--secondary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+        .qa-metric {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            color: var(--text-muted);
+        }
+        .qa-metric span {
+            color: var(--text-main);
+            font-weight: 500;
+        }
+        .qa-btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 15px;
+        }
+        .qa-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+        .qa-btn:hover {
+            background: var(--primary);
+            border-color: var(--secondary);
+        }
+
+      /* Keyframes Animasi */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+      @keyframes pulseGlow {
+        0%,
+        100% {
+          box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+        50% {
+          box-shadow: 0 0 35px rgba(239, 68, 68, 0.7);
+        }
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-4px);
+        }
+        75% {
+          transform: translateX(4px);
+        }
+      }
+    </style>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  </head>
+</html>
+<body>
+    <!-- Panel QA Debug Mode (Tersembunyi secara Default) -->
+    <!-- Panel QA Debug Mode (Tersembunyi secara Default) -->
+    <div id="qaDebugPanel" class="qa-debug-panel hidden">
+        <h4><i class="fa-solid fa-bug"></i> QA Debug Mode</h4>
+        <div class="qa-metric">API Response Time: <span id="qaResponseTime">- ms</span></div>
+        <div class="qa-metric">HTTP Status Code: <span id="qaStatusCode">-</span></div>
+        <div class="qa-metric">Data Source: <span id="qaSource">-</span></div>
+        
+        <div style="margin-top: 12px; font-weight: 500; color: var(--text-main);">Simulasi Pengujian (Mocking):</div>
+        <div class="qa-btn-group">
+            <button class="qa-btn" onclick="injectMockQA('severe')"><i class="fa-solid fa-triangle-exclamation"></i> Cuaca Ekstrem</button>
+            <button class="qa-btn" onclick="injectMockQA('normal')"><i class="fa-solid fa-sun"></i> Cuaca Normal</button>
+            <button class="qa-btn" onclick="injectMockQA('err404')"><i class="fa-solid fa-circle-xmark"></i> Inject Error 404</button>
+            <button class="qa-btn" onclick="injectMockQA('err500')"><i class="fa-solid fa-server"></i> Inject Error 500</button>
+        </div>
+
+        <!-- FITUR BARU: Tombol Ekspor Laporan Telemetri QA -->
+        <button onclick="exportQATestReport()" style="width: 100%; margin-top: 15px; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border: none; padding: 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: var(--transition);">
+            <i class="fa-solid fa-file-arrow-down"></i> Export QA Test Report (.txt)
+        </button>
+        
+        <div style="text-align: center; margin-top: 12px; font-size: 0.7rem; color: var(--text-muted);">Tekan Ctrl + Shift + Q untuk menutup</div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>WeatherVibe</h1>
+            <p>Rekomendasi gaya & item esensial adaptif cuaca secara real-time</p>
+        </header>
+
+        <!-- Kolom Input Pencarian dengan Fitur Lokasi Otomatis -->
+        <div class="search-area">
+            <button id="geoBtn" title="Gunakan Lokasi Saat Ini" style="background: transparent; border: none; outline: none; color: var(--secondary); padding: 0 10px; font-size: 1.2rem; cursor: pointer;">
+                <i class="fa-solid fa-location-crosshairs"></i>
+            </button>
+            <input type="text" id="cityInput" placeholder="Masukkan nama wilayah atau kota...">
+            <button id="searchBtn"><i class="fas fa-search"></i> Cek Gaya</button>
+        </div>
+        <!-- FITUR BARU: Wadah untuk tombol riwayat pencarian terakhir -->
+        <div id="recentSearches" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: -20px; margin-bottom: 25px; min-height: 30px; align-items: center;">
+            <!-- Tombol kota akan disuntikkan secara dinamis oleh JavaScript -->
+        </div>
+
+        <!-- Wadah Tempat Banner Peringatan Cuaca Ekstrem (State Aktif) -->
+        <div id="alertWrapper" class="hidden"></div>
+
+        <!-- Animasi Loading (State 1) -->
+        <div id="loadingState" class="loading-state hidden">
+            <div class="spinner"></div>
+            <p>Menerawang kondisi atmosfer wilayah...</p>
+        </div>
+
+        <!-- Error Handler (State 2) -->
+        <div id="errorState" class="error-state hidden">
+            <i class="fas fa-circle-exclamation"></i> <span id="errorText">Kota tidak ditemukan.</span>
+        </div>
+
+        <!-- Dashboard Informasi Lengkap (State 3 - Bebas Bug Bertumpuk) -->
+        <div id="dashboard" class="dashboard hidden">
+            
+           <!-- Sisi Kiri: Informasi Cuaca Utama & Peta Interaktif -->
+            <div class="card weather-card">
+                <div class="location">
+                    <h2 id="cityName">-</h2>
+                    <p id="countryName">-</p>
+                </div>
+
+                <div class="weather-display-box">
+                    <i id="weatherIcon" class="fa-solid fa-sun"></i>
+                    <div class="temp-wrapper">
+                        <span id="tempNumber">0</span><span class="temp-unit">°C</span>
+                    </div>
+                    <p id="weatherDesc" class="weather-desc">-</p>
+                </div>
+
+                <!-- Blok Informasi Fitur Cuaca Tambahan -->
+                <div class="weather-meta-grid">
+                    <div class="meta-pill">
+                        <i class="fa-solid fa-droplet"></i>
+                        <div>Kelembapan<span id="humidity">0%</span></div>
+                    </div>
+                    <div class="meta-pill">
+                        <i class="fa-solid fa-wind"></i>
+                        <div>Angin<span id="windSpeed">0 km/h</span></div>
+                    </div>
+                    <div class="meta-pill">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <div>UV Index<span id="uvIndex">-</span></div>
+                    </div>
+                    <div class="meta-pill">
+                        <i class="fa-solid fa-cloud-sun"></i>
+                        <div>Terasa Seperti<span id="feelsLike">0°C</span></div>
+                    </div>
+                </div>
+
+                <!-- FITUR BARU: Wadah Peta Visual (Beri jarak margin atas) -->
+                <div id="map" style="width: 100%; height: 180px; border-radius: 16px; margin-top: 20px; border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 0 10px rgba(0,0,0,0.5); z-index: 1;"></div>
+            </div>
+            
+
+            <!-- Sisi Kanan: Panduan Gaya & Outfit Adaptif Lengkap -->
+            <div class="card outfit-card">
+
+                <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Panduan Gaya Hari Ini</h3>
+                
+                <div class="rec-list">
+                    <!-- Pakaian Utama -->
+                    <div class="rec-item">
+                        <div class="rec-icon"><i class="fa-solid fa-shirt"></i></div>
+                        <div class="rec-text">
+                            <h4>Rekomendasi Pakaian</h4>
+                            <p id="outfitText">-</p>
+                        </div>
+                    </div>
+                    <!-- FITUR BARU: Tombol Ekspor Ringkasan Gaya bagi Pengguna -->
+                <button id="exportUserBtn" style="width: 100%; margin-top: 20px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); color: var(--text-main); padding: 10px; border-radius: 12px; font-size: 0.9rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.3s ease;">
+                    <i class="fa-solid fa-download"></i> Simpan Ringkasan Cuaca (.txt)
+                </button>
+
+                    <!-- Rekomendasi Palet Warna Baju -->
+                    <div class="rec-item">
+                        <div class="rec-icon"><i class="fa-solid fa-palette"></i></div>
+                        <div class="rec-text">
+                            <h4>Palet Warna Pakaian Ideal</h4>
+                            <p id="colorText">-</p>
+                        </div>
+                    </div>
+
+                    <!-- Aksesori -->
+                    <div class="rec-item">
+                        <div class="rec-icon"><i class="fa-solid fa-glasses"></i></div>
+                        <div class="rec-text">
+                            <h4>Aksesori Protektif</h4>
+                            <p id="itemsText">-</p>
+                        </div>
+                    </div>
+
+                    <!-- Tips Tambahan -->
+                    <div class="rec-item">
+                        <div class="rec-icon"><i class="fa-solid fa-lightbulb"></i></div>
+                        <div class="rec-text">
+                            <h4>Tips Kenyamanan</h4>
+                            <p id="tipsText">-</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- End Dashboard -->
+    </div>
+
+    <!-- Integrasi Hubungan Frontend Script -->
+    <script src="js/main.js"></script>
+</body>
+</html>

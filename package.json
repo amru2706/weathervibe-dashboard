@@ -1,0 +1,16 @@
+{
+  "name": "weathervibe-dashboard",
+  "version": "1.0.0",
+  "description": "Smart Weather Dashboard and Outfit Picker with Interactive Maps and Built-in QA Telemetry Panel.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2"
+  },
+  "author": "Quality Developer",
+  "license": "ISC"
+}
